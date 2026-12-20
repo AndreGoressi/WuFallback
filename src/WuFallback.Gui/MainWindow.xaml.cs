@@ -22,6 +22,12 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 900));
 
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
+
         UpdateList.ItemsSource = _rows;
         _rows.CollectionChanged += (_, _) =>
             EmptyHint.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
