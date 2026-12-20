@@ -1,6 +1,6 @@
 # WuFallback
 
-<img width="2048" height="2048" alt="WuFallback" src="https://github.com/user-attachments/assets/e9a99ecd-a88b-459f-9f52-127f972b1528" />
+<img width="500" height="500" alt="WuFallback" src="https://github.com/user-attachments/assets/e9a99ecd-a88b-459f-9f52-127f972b1528" />
 
 
 A minimal replacement updater for Windows 10/11 that **only steps in when the real Windows Update fails**,
