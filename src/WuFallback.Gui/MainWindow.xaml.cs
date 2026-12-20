@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
 
         Title = "WuFallback";
         SystemBackdrop = new MicaBackdrop();
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(940, 800));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 900));
 
         UpdateList.ItemsSource = _rows;
         _rows.CollectionChanged += (_, _) =>
