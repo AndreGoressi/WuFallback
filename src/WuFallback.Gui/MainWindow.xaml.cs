@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Media;
 using WuFallback.Core;
 
@@ -14,9 +15,15 @@ public sealed partial class MainWindow : Window
     CancellationTokenSource? _cts;
     bool _switchInternal;
 
+    readonly AppSettings _settings = AppSettings.Load();
+    readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher;
+    TrayIcon? _tray;
+    bool _reallyExit;
+
     public MainWindow()
     {
         InitializeComponent();
+        _dispatcher = DispatcherQueue;
 
         Title = "WuFallback";
         SystemBackdrop = new MicaBackdrop();
@@ -33,13 +40,87 @@ public sealed partial class MainWindow : Window
             EmptyHint.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         Log.Line += OnLog;
-        Closed += (_, _) => Log.Line -= OnLog;
+        Closed += (_, _) =>
+        {
+            Log.Line -= OnLog;
+            _tray?.Dispose();
+        };
+        AppWindow.Closing += OnAppWindowClosing;
+
+        // Autostart und Fallback sind geplante Aufgaben und lassen sich nur als Administrator ändern.
+        bool admin = Elevation.IsAdmin();
+        FallbackSwitch.IsEnabled = admin;
+        AutostartSwitch.IsEnabled = admin;
+        AdminBar.IsOpen = !admin;
 
         _switchInternal = true;
         FallbackSwitch.IsOn = FallbackTask.Exists();
+        AutostartSwitch.IsOn = AutostartTask.Exists();
+        TraySwitch.IsOn = _settings.MinimizeToTray;
         _switchInternal = false;
 
+        if (_settings.MinimizeToTray) EnsureTray();
+
         _ = RefreshErrorHintAsync();
+    }
+
+    // ───────────────────────── Start, Tray, Beenden ─────────────────────────
+
+    /// <summary>Zeigt das Fenster – oder lässt es bei „--minimized“ im Tray bzw. in der Taskleiste.</summary>
+    public void ShowInitially(bool startMinimized)
+    {
+        if (startMinimized && _tray != null) return; // nur Tray-Symbol, Fenster bleibt unsichtbar
+
+        Activate();
+        if (startMinimized && AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Minimize();
+        }
+    }
+
+    /// <summary>Von einer zweiten Programminstanz angefordert: Fenster nach vorn holen.</summary>
+    public void RequestShow() => _dispatcher.TryEnqueue(ShowFromTray);
+
+    void ShowFromTray()
+    {
+        AppWindow.Show();
+        if (AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
+        {
+            presenter.Restore();
+        }
+        Activate();
+    }
+
+    void ExitApp()
+    {
+        _reallyExit = true;
+        _tray?.Dispose();
+        _tray = null;
+        Close();
+    }
+
+    void EnsureTray()
+    {
+        if (_tray != null) return;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
+        _tray = new TrayIcon(hwnd, iconPath, "WuFallback",
+            onOpen: () => _dispatcher.TryEnqueue(ShowFromTray),
+            onExit: () => _dispatcher.TryEnqueue(ExitApp));
+    }
+
+    void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_reallyExit || !_settings.MinimizeToTray) return;
+        args.Cancel = true;
+        sender.Hide(); // läuft weiter im Infobereich
+    }
+
+    void RevertSwitch(ToggleSwitch toggle)
+    {
+        _switchInternal = true;
+        toggle.IsOn = !toggle.IsOn;
+        _switchInternal = false;
     }
 
     // ───────────────────────── Hilfsfunktionen ─────────────────────────
@@ -185,6 +266,13 @@ public sealed partial class MainWindow : Window
     {
         if (_switchInternal) return;
 
+        if (!Elevation.IsAdmin())
+        {
+            RevertSwitch(FallbackSwitch);
+            StatusText.Text = "Der Fallback lässt sich nur als Administrator ändern.";
+            return;
+        }
+
         var (ok, message) = FallbackSwitch.IsOn
             ? FallbackTask.Install(FallbackTask.CliPath)
             : FallbackTask.Remove();
@@ -199,6 +287,53 @@ public sealed partial class MainWindow : Window
             FallbackSwitch.IsOn = !FallbackSwitch.IsOn;
             _switchInternal = false;
             StatusText.Text = message;
+        }
+    }
+
+    void OnAutostartToggled(object sender, RoutedEventArgs e)
+    {
+        if (_switchInternal) return;
+
+        if (!Elevation.IsAdmin())
+        {
+            RevertSwitch(AutostartSwitch);
+            StatusText.Text = "Autostart lässt sich nur einstellen, wenn WuFallback als Administrator gestartet wurde.";
+            return;
+        }
+
+        bool on = AutostartSwitch.IsOn;
+        var (ok, message) = on
+            ? AutostartTask.Install(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "WuFallback.exe"))
+            : AutostartTask.Remove();
+
+        Log.Write(ok
+            ? (on ? "Autostart aktiviert (startet minimiert bei der Anmeldung, ohne UAC-Abfrage)." : "Autostart deaktiviert.")
+            : $"Fehler beim Autostart: {message}");
+
+        if (!ok)
+        {
+            RevertSwitch(AutostartSwitch);
+            StatusText.Text = message;
+        }
+    }
+
+    void OnTrayToggled(object sender, RoutedEventArgs e)
+    {
+        if (_switchInternal) return;
+
+        _settings.MinimizeToTray = TraySwitch.IsOn;
+        _settings.Save();
+
+        if (_settings.MinimizeToTray)
+        {
+            EnsureTray();
+            Log.Write("Infobereich aktiviert: Schließen minimiert in den Tray.");
+        }
+        else
+        {
+            _tray?.Dispose();
+            _tray = null;
+            Log.Write("Infobereich deaktiviert: Schließen beendet das Programm.");
         }
     }
 }

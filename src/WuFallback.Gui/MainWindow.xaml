@@ -12,6 +12,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="150" />
         </Grid.RowDefinitions>
 
@@ -67,22 +68,40 @@
             </Grid>
         </Border>
 
-        <!-- Status + Fallback-Schalter -->
-        <Grid Grid.Row="3" ColumnSpacing="16">
+        <!-- Status + Hinweis, falls nicht als Administrator gestartet -->
+        <StackPanel Grid.Row="3" Spacing="8">
+            <TextBlock x:Name="StatusText" Text="Bereit." TextWrapping="Wrap" />
+            <InfoBar x:Name="AdminBar" Severity="Warning" IsOpen="False" IsClosable="False"
+                     Title="Eingeschränkt"
+                     Message="Nicht als Administrator gestartet: Autostart und Fallback lassen sich nur mit Administratorrechten ändern." />
+        </StackPanel>
+
+        <!-- Schalter -->
+        <Grid Grid.Row="4" ColumnSpacing="24">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="StatusText" Text="Bereit." VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch x:Name="FallbackSwitch" Grid.Column="1"
+            <ToggleSwitch x:Name="FallbackSwitch" Grid.Column="0"
                           Header="Automatischer Fallback"
                           OnContent="Aktiv – springt bei Windows-Update-Fehlern ein"
                           OffContent="Aus"
                           Toggled="OnFallbackToggled" />
+            <ToggleSwitch x:Name="AutostartSwitch" Grid.Column="1"
+                          Header="Mit Windows starten"
+                          OnContent="Aktiv – startet minimiert, ohne UAC-Abfrage"
+                          OffContent="Aus"
+                          Toggled="OnAutostartToggled" />
+            <ToggleSwitch x:Name="TraySwitch" Grid.Column="2"
+                          Header="Infobereich (Tray)"
+                          OnContent="Schließen minimiert in den Tray"
+                          OffContent="Schließen beendet das Programm"
+                          Toggled="OnTrayToggled" />
         </Grid>
 
         <!-- Protokoll -->
-        <Border Grid.Row="4" CornerRadius="8" BorderThickness="1" Padding="10"
+        <Border Grid.Row="5" CornerRadius="8" BorderThickness="1" Padding="10"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
             <ScrollViewer x:Name="LogScroll">
