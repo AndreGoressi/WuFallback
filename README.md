@@ -1,70 +1,70 @@
 # WuFallback
 
-Minimaler Ersatz-Updater für Windows 10/11, der **nur dann einspringt, wenn das echte Windows Update scheitert** –
-egal mit welchem Fehlercode (z. B. `0x80004002` beim Defender-Update KB2267602).
+A minimal replacement updater for Windows 10/11 that **only steps in when the real Windows Update fails**,
+whatever the error code (e.g. `0x80004002` on the Defender update KB2267602).
 
-WinUI 3 · .NET 8 · portabel (self-contained, kein Installer) · MIT-Lizenz · Build per GitHub Actions.
+WinUI 3 · .NET 8 · portable (self-contained, no installer) · MIT license · built with GitHub Actions.
 
-## Funktionsweise
+## How it works
 
 ```
-Windows Update schreibt einen Fehler (Level 2) ins Ereignisprotokoll
+Windows Update writes an error (level 2) to the event log
    Microsoft-Windows-WindowsUpdateClient/Operational
         │
-        ▼  geplante Aufgabe „WuFallback“ (Ereignis-Auslöser, SYSTEM, 2 min Verzögerung)
+        ▼  scheduled task "WuFallback" (event trigger, SYSTEM, 2 min delay)
 WuFallback.Cli.exe --auto
-        │   neuer, noch nicht behandelter Fehler?  nein → beenden
+        │   new, not yet handled error?  no → exit
         ▼
-Suche (direkt bei Microsoft, WSUS-Richtlinie wird umgangen)
-        │   Feature-Upgrades werden nie automatisch installiert
+Search (directly at Microsoft, bypasses any WSUS policy)
+        │   Feature upgrades are never installed automatically
         ▼
-je Update:  1. Windows Update Agent API (Download + Installation)
-            2. nur Defender-Signaturen: MpCmdRun -SignatureUpdate → mpam-fe.exe
-               (Authenticode-Signatur wird geprüft, bevor die Datei startet)
-            3. Dateien selbst per HTTP laden → IUpdate.CopyToCache → installieren
-            4. sonst: Link zum Microsoft Update Catalog im Protokoll
+per update:  1. Windows Update Agent API (download + install)
+             2. Defender definitions only: MpCmdRun -SignatureUpdate → mpam-fe.exe
+                (Authenticode signature is verified before the file is run)
+             3. Download the files via HTTP → IUpdate.CopyToCache → install
+             4. otherwise: log a link to the Microsoft Update Catalog
 ```
 
-Es läuft **kein Hintergrunddienst**: Die Aufgabe startet das Programm nur bei einem Fehler. Fehler, die durch die
-eigenen Versuche entstehen, werden als „behandelt“ markiert, damit sich die Aufgabe nicht selbst auslöst
-(`%ProgramData%\WuFallback\state.json`). Protokoll: `%ProgramData%\WuFallback\log.txt`.
+**No background service runs.** The task starts the program only when an error occurs. Errors caused by its own
+attempts are marked as "handled" so the task cannot trigger itself
+(`%ProgramData%\WuFallback\state.json`). Log: `%ProgramData%\WuFallback\log.txt`.
 
-## Benutzung
+## Usage
 
-**GUI (`WuFallback.exe`, braucht Administratorrechte):** suchen, Auswahl installieren, Defender-Signaturen direkt
-aktualisieren, Komponenten zurücksetzen, und der Schalter *Automatischer Fallback* richtet die geplante Aufgabe ein/aus.
+**GUI (`WuFallback.exe`, requires administrator rights):** search, install a selection, update Defender definitions
+directly, reset components. The *Automatic fallback* switch creates or removes the scheduled task.
 
 **CLI (`WuFallback.Cli.exe`):**
 
-| Parameter | Wirkung |
+| Parameter | Effect |
 |---|---|
-| `--auto` | nur aktiv, wenn Windows Update zuletzt einen Fehler protokolliert hat |
-| `--force` | sofort suchen + installieren |
-| `--scan` | ausstehende Updates auflisten |
-| `--defender` | Defender-Signaturen direkt aktualisieren |
-| `--reset` | Update-Komponenten zurücksetzen (`SoftwareDistribution`, `catroot2` werden umbenannt) |
-| `--status` | letzte Windows-Update-Fehler + Zustand der Aufgabe |
-| `--install-task` / `--remove-task` | geplante Aufgabe einrichten / entfernen |
-| `--drivers` | zusätzlich Treiber berücksichtigen |
+| `--auto` | acts only if Windows Update has recently logged an error |
+| `--force` | search and install immediately |
+| `--scan` | list pending updates |
+| `--defender` | update Defender definitions directly |
+| `--reset` | reset update components (`SoftwareDistribution` and `catroot2` are renamed) |
+| `--status` | latest Windows Update errors + state of the task |
+| `--install-task` / `--remove-task` | create / remove the scheduled task |
+| `--drivers` | also consider drivers |
 
-## Bauen
+## Building
 
-GitHub Actions (`.github/workflows/build.yml`) baut bei jedem Push `x64` und `ARM64` und lädt die ZIPs als Artefakt
-hoch; bei einem Tag `v*` entsteht zusätzlich ein Release. Lokal:
+GitHub Actions (`.github/workflows/build.yml`) builds `x64` and `ARM64` on every push and uploads the ZIPs as
+artifacts; a `v*` tag additionally creates a release. Locally:
 
 ```powershell
 dotnet publish src/WuFallback.Gui/WuFallback.Gui.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained -o out/x64
 dotnet publish src/WuFallback.Cli/WuFallback.Cli.csproj -c Release -r win-x64 --self-contained -o out/x64
 ```
 
-GUI und CLI müssen im selben Ordner liegen. Die Windows-App-SDK-Version ist als `1.6.*` gleitend eingetragen
-(`WuFallback.Gui.csproj`); für reproduzierbare Builds fest pinnen oder auf eine neuere Linie anheben.
+GUI and CLI must be in the same folder. The Windows App SDK version is a floating `1.6.*`
+(`WuFallback.Gui.csproj`); pin it for reproducible builds or move to a newer line.
 
-## Grenzen
+## Limitations
 
-- Die Windows Update Agent API ist dieselbe, die auch Windows Update benutzt. Ist ihr Kern beschädigt, hilft oft erst `--reset`
-  (danach `sfc /scannow` und `DISM /Online /Cleanup-Image /RestoreHealth`).
-- Ist der Dienst *Windows Update* per Starttyp **deaktiviert** (0x80070422), schaltet WuFallback ihn nicht von selbst ein.
-- Stufe 3 (`CopyToCache`) ist Best-Effort: Nicht für jedes Update sind die Download-URLs vorab abrufbar.
-- Abbrechen wirkt erst nach dem aktuellen COM-Aufruf (die Windows-Update-API ist synchron).
-- Der Code ist nicht von Microsoft; Updates kommen aber ausschließlich über Microsoft-Quellen (Windows Update, `go.microsoft.com`).
+- The Windows Update Agent API is the same one Windows Update uses. If its core is damaged, `--reset` is often needed first
+  (followed by `sfc /scannow` and `DISM /Online /Cleanup-Image /RestoreHealth`).
+- If the *Windows Update* service start type is **disabled** (0x80070422), WuFallback does not re-enable it on its own.
+- Stage 3 (`CopyToCache`) is best-effort: download URLs are not available up front for every update.
+- Cancel only takes effect after the current COM call (the Windows Update API is synchronous).
+- This code is not from Microsoft, but updates come exclusively from Microsoft sources (Windows Update, `go.microsoft.com`).
