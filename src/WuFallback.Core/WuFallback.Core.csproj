@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RootNamespace>WuFallback.Core</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- EventLogReader (Windows-Update-Protokoll auslesen) -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.*" />
+  </ItemGroup>
+
+</Project>

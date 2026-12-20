@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WuFallback.Gui.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WuFallback.Gui"
+    Title="WuFallback">
+
+    <Grid Padding="24,20,24,20" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="150" />
+        </Grid.RowDefinitions>
+
+        <!-- Kopf -->
+        <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock Text="WuFallback" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock x:Name="ErrorHint" Text="Prüfe Windows-Update-Protokoll …" Opacity="0.7" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Aktionen -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="SearchBtn" Content="Nach Updates suchen" Style="{StaticResource AccentButtonStyle}" Click="OnSearch" />
+            <Button x:Name="InstallBtn" Content="Ausgewählte installieren" Click="OnInstall" />
+            <Button x:Name="DefenderBtn" Content="Defender-Signaturen" Click="OnDefender" />
+            <DropDownButton x:Name="MoreBtn" Content="Mehr">
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuFlyoutItem Text="Update-Komponenten zurücksetzen …" Click="OnReset" />
+                        <MenuFlyoutItem Text="Protokolldatei öffnen" Click="OnOpenLog" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <Button x:Name="CancelBtn" Content="Abbrechen" Click="OnCancel" Visibility="Collapsed" />
+            <ProgressRing x:Name="BusyRing" IsActive="False" Width="20" Height="20" />
+        </StackPanel>
+
+        <!-- Update-Liste -->
+        <Border Grid.Row="2" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+            <Grid>
+                <ListView x:Name="UpdateList" SelectionMode="None" Padding="8">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:UpdateRow">
+                            <Grid ColumnSpacing="12" Padding="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" MinWidth="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind Kb}" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" Opacity="0.7" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock x:Name="EmptyHint" Text="Noch nicht gesucht." Opacity="0.6"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Status + Fallback-Schalter -->
+        <Grid Grid.Row="3" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" Text="Bereit." VerticalAlignment="Center" TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="FallbackSwitch" Grid.Column="1"
+                          Header="Automatischer Fallback"
+                          OnContent="Aktiv – springt bei Windows-Update-Fehlern ein"
+                          OffContent="Aus"
+                          Toggled="OnFallbackToggled" />
+        </Grid>
+
+        <!-- Protokoll -->
+        <Border Grid.Row="4" CornerRadius="8" BorderThickness="1" Padding="10"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+            <ScrollViewer x:Name="LogScroll">
+                <TextBlock x:Name="LogText" FontFamily="Consolas" FontSize="12"
+                           IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>
