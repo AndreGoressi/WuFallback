@@ -6,108 +6,125 @@
     xmlns:local="using:WuFallback.Gui"
     Title="WuFallback">
 
-    <Grid Padding="24,20,24,20" RowSpacing="14">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="40" /> <!-- Höhe deiner eigenen Titelleiste -->
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="150" />
         </Grid.RowDefinitions>
 
-        <!-- Kopf -->
-        <StackPanel Grid.Row="0" Spacing="2">
-            <TextBlock Text="WuFallback" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock x:Name="ErrorHint" Text="Prüfe Windows-Update-Protokoll …" Opacity="0.7" TextWrapping="Wrap" />
-        </StackPanel>
-
-        <!-- Aktionen -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-            <Button x:Name="SearchBtn" Content="Nach Updates suchen" Style="{StaticResource AccentButtonStyle}" Click="OnSearch" />
-            <Button x:Name="InstallBtn" Content="Ausgewählte installieren" Click="OnInstall" />
-            <Button x:Name="DefenderBtn" Content="Defender-Signaturen" Click="OnDefender" />
-            <DropDownButton x:Name="MoreBtn" Content="Mehr">
-                <DropDownButton.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                        <MenuFlyoutItem Text="Update-Komponenten zurücksetzen …" Click="OnReset" />
-                        <MenuFlyoutItem Text="Protokolldatei öffnen" Click="OnOpenLog" />
-                    </MenuFlyout>
-                </DropDownButton.Flyout>
-            </DropDownButton>
-            <Button x:Name="CancelBtn" Content="Abbrechen" Click="OnCancel" Visibility="Collapsed" />
-            <ProgressRing x:Name="BusyRing" IsActive="False" Width="20" Height="20" />
-        </StackPanel>
-
-        <!-- Update-Liste -->
-        <Border Grid.Row="2" CornerRadius="8" BorderThickness="1"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-            <Grid>
-                <ListView x:Name="UpdateList" SelectionMode="None" Padding="8">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="local:UpdateRow">
-                            <Grid ColumnSpacing="12" Padding="0,4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <CheckBox Grid.Column="0" MinWidth="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Bind Kb}" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" Opacity="0.7" VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-                <TextBlock x:Name="EmptyHint" Text="Noch nicht gesucht." Opacity="0.6"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Grid>
-        </Border>
-
-        <!-- Status + Hinweis, falls nicht als Administrator gestartet -->
-        <StackPanel Grid.Row="3" Spacing="8">
-            <TextBlock x:Name="StatusText" Text="Bereit." TextWrapping="Wrap" />
-            <InfoBar x:Name="AdminBar" Severity="Warning" IsOpen="False" IsClosable="False"
-                     Title="Eingeschränkt"
-                     Message="Nicht als Administrator gestartet: Autostart und Fallback lassen sich nur mit Administratorrechten ändern." />
-        </StackPanel>
-
-        <!-- Schalter -->
-        <Grid Grid.Row="4" ColumnSpacing="24">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <ToggleSwitch x:Name="FallbackSwitch" Grid.Column="0"
-                          Header="Automatischer Fallback"
-                          OnContent="Aktiv – springt bei Windows-Update-Fehlern ein"
-                          OffContent="Aus"
-                          Toggled="OnFallbackToggled" />
-            <ToggleSwitch x:Name="AutostartSwitch" Grid.Column="1"
-                          Header="Mit Windows starten"
-                          OnContent="Aktiv – startet minimiert, ohne UAC-Abfrage"
-                          OffContent="Aus"
-                          Toggled="OnAutostartToggled" />
-            <ToggleSwitch x:Name="TraySwitch" Grid.Column="2"
-                          Header="Infobereich (Tray)"
-                          OnContent="Schließen minimiert in den Tray"
-                          OffContent="Schließen beendet das Programm"
-                          Toggled="OnTrayToggled" />
+        <!-- Custom TitleBar (Drag-Region für SetTitleBar) -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="16,0,140,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                <Image Source="Assets/WuFallback.ico" Width="16" Height="16" />
+                <TextBlock Text="WuFallback" VerticalAlignment="Center"
+                           Style="{StaticResource CaptionTextBlockStyle}" />
+            </StackPanel>
         </Grid>
 
-        <!-- Protokoll -->
-        <Border Grid.Row="5" CornerRadius="8" BorderThickness="1" Padding="10"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-            <ScrollViewer x:Name="LogScroll">
-                <TextBlock x:Name="LogText" FontFamily="Consolas" FontSize="12"
-                           IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-            </ScrollViewer>
-        </Border>
+        <!-- Eigentlicher App-Inhalt -->
+        <Grid Grid.Row="1" Padding="24,12,24,20" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="150" />
+            </Grid.RowDefinitions>
+
+            <!-- Kopf -->
+            <StackPanel Grid.Row="0" Spacing="2">
+                <TextBlock Text="WuFallback" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock x:Name="ErrorHint" Text="Prüfe Windows-Update-Protokoll …" Opacity="0.7" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Aktionen -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="SearchBtn" Content="Nach Updates suchen" Style="{StaticResource AccentButtonStyle}" Click="OnSearch" />
+                <Button x:Name="InstallBtn" Content="Ausgewählte installieren" Click="OnInstall" />
+                <Button x:Name="DefenderBtn" Content="Defender-Signaturen" Click="OnDefender" />
+                <DropDownButton x:Name="MoreBtn" Content="Mehr">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuFlyoutItem Text="Update-Komponenten zurücksetzen …" Click="OnReset" />
+                            <MenuFlyoutItem Text="Protokolldatei öffnen" Click="OnOpenLog" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+                <Button x:Name="CancelBtn" Content="Abbrechen" Click="OnCancel" Visibility="Collapsed" />
+                <ProgressRing x:Name="BusyRing" IsActive="False" Width="20" Height="20" />
+            </StackPanel>
+
+            <!-- Update-Liste -->
+            <Border Grid.Row="2" CornerRadius="8" BorderThickness="1"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid>
+                    <ListView x:Name="UpdateList" SelectionMode="None" Padding="8">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:UpdateRow">
+                                <Grid ColumnSpacing="12" Padding="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Grid.Column="0" MinWidth="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Kb}" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" Opacity="0.7" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="EmptyHint" Text="Noch nicht gesucht." Opacity="0.6"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Status + Hinweis, falls nicht als Administrator gestartet -->
+            <StackPanel Grid.Row="3" Spacing="8">
+                <TextBlock x:Name="StatusText" Text="Bereit." TextWrapping="Wrap" />
+                <InfoBar x:Name="AdminBar" Severity="Warning" IsOpen="False" IsClosable="False"
+                         Title="Eingeschränkt"
+                         Message="Nicht als Administrator gestartet: Autostart und Fallback lassen sich nur mit Administratorrechten ändern." />
+            </StackPanel>
+
+            <!-- Schalter -->
+            <Grid Grid.Row="4" ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ToggleSwitch x:Name="FallbackSwitch" Grid.Column="0"
+                              Header="Automatischer Fallback"
+                              OnContent="Aktiv – springt bei Windows-Update-Fehlern ein"
+                              OffContent="Aus"
+                              Toggled="OnFallbackToggled" />
+                <ToggleSwitch x:Name="AutostartSwitch" Grid.Column="1"
+                              Header="Mit Windows starten"
+                              OnContent="Aktiv – startet minimiert, ohne UAC-Abfrage"
+                              OffContent="Aus"
+                              Toggled="OnAutostartToggled" />
+                <ToggleSwitch x:Name="TraySwitch" Grid.Column="2"
+                              Header="Infobereich (Tray)"
+                              OnContent="Schließen minimiert in den Tray"
+                              OffContent="Schließen beendet das Programm"
+                              Toggled="OnTrayToggled" />
+            </Grid>
+
+            <!-- Protokoll -->
+            <Border Grid.Row="5" CornerRadius="8" BorderThickness="1" Padding="10"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <ScrollViewer x:Name="LogScroll">
+                    <TextBlock x:Name="LogText" FontFamily="Consolas" FontSize="12"
+                               IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
