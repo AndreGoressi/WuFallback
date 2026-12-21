@@ -33,10 +33,11 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // Standard oder Tall
         SetTitleBar(AppTitleBar); 
 
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Titlebar.ico");
-        if (File.Exists(iconPath))
+        var titleIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.TitleBar.ico");
+        if (File.Exists(titleIconPath))
         {
-            AppWindow.SetIcon(iconPath);
+            AppWindow.SetIcon(titleIconPath);
+            ApplyWin32Icon(titleIconPath);
         }
 
         UpdateList.ItemsSource = _rows;
