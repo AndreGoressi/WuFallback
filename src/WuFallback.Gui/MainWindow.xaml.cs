@@ -1,13 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Media;
 using WuFallback.Core;
-
-using System.IO;
-using System.Runtime.InteropServices;
 
 namespace WuFallback.Gui;
 
@@ -23,6 +22,9 @@ public sealed partial class MainWindow : Window
     TrayIcon? _tray;
     bool _reallyExit;
 
+    IntPtr _hIconSmall;
+    IntPtr _hIconBig;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -34,7 +36,7 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // Standard oder Tall
-        SetTitleBar(AppTitleBar); 
+        SetTitleBar(AppTitleBar);
 
         var titleIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.TitleBar.ico");
         if (File.Exists(titleIconPath))
@@ -52,6 +54,8 @@ public sealed partial class MainWindow : Window
         {
             Log.Line -= OnLog;
             _tray?.Dispose();
+            if (_hIconSmall != IntPtr.Zero) { DestroyIcon(_hIconSmall); _hIconSmall = IntPtr.Zero; }
+            if (_hIconBig != IntPtr.Zero) { DestroyIcon(_hIconBig); _hIconBig = IntPtr.Zero; }
         };
         AppWindow.Closing += OnAppWindowClosing;
 
@@ -344,15 +348,14 @@ public sealed partial class MainWindow : Window
             Log.Write("Infobereich deaktiviert: Schließen beendet das Programm.");
         }
     }
+
     // ───────────────────────── Win32 Icon-Fallback ─────────────────────────
+
     const int WM_SETICON = 0x0080;
     const int ICON_SMALL = 0;
     const int ICON_BIG = 1;
     const uint IMAGE_ICON = 1;
     const uint LR_LOADFROMFILE = 0x0010;
-
-    IntPtr _hIconSmall;
-    IntPtr _hIconBig;
 
     void ApplyWin32Icon(string icoPath)
     {
