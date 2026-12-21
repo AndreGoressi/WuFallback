@@ -2,7 +2,8 @@
 
 <img width="500" height="500" alt="WuFallback" src="https://github.com/user-attachments/assets/e9a99ecd-a88b-459f-9f52-127f972b1528" />
 
-<img width="596" height="479" alt="Screenshot 2026-12-20 203147" src="https://github.com/user-attachments/assets/63fb74a8-d5f3-4242-a4a2-c187798e5b4f" />
+<img width="908" height="569" alt="Screenshot 2026-12-21 170014" src="https://github.com/user-attachments/assets/7d683bd1-338e-4e65-b20b-d1a80a820c35" />
+
 
 A minimal replacement updater for Windows 10/11 that **only steps in when the real Windows Update fails**,
 whatever the error code (e.g. `0x80004002` on the Defender update KB2267602).
