@@ -30,7 +30,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1800, 1100));
 
         ExtendsContentIntoTitleBar = true;
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard; // Standard oder Tall
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // Standard oder Tall
         SetTitleBar(AppTitleBar); 
 
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Tray.ico");
