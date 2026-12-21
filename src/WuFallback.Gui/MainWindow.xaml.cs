@@ -6,6 +6,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Media;
 using WuFallback.Core;
 
+using System.IO;
+using System.Runtime.InteropServices;
+
 namespace WuFallback.Gui;
 
 public sealed partial class MainWindow : Window
@@ -341,4 +344,45 @@ public sealed partial class MainWindow : Window
             Log.Write("Infobereich deaktiviert: Schließen beendet das Programm.");
         }
     }
+    // ───────────────────────── Win32 Icon-Fallback ─────────────────────────
+    const int WM_SETICON = 0x0080;
+    const int ICON_SMALL = 0;
+    const int ICON_BIG = 1;
+    const uint IMAGE_ICON = 1;
+    const uint LR_LOADFROMFILE = 0x0010;
+
+    IntPtr _hIconSmall;
+    IntPtr _hIconBig;
+
+    void ApplyWin32Icon(string icoPath)
+    {
+        if (!File.Exists(icoPath)) return;
+
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        var hSmall = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
+        var hBig = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
+
+        if (hSmall != IntPtr.Zero)
+        {
+            SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_SMALL, hSmall);
+            if (_hIconSmall != IntPtr.Zero) DestroyIcon(_hIconSmall);
+            _hIconSmall = hSmall;
+        }
+
+        if (hBig != IntPtr.Zero)
+        {
+            SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_BIG, hBig);
+            if (_hIconBig != IntPtr.Zero) DestroyIcon(_hIconBig);
+            _hIconBig = hBig;
+        }
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    static extern IntPtr LoadImage(IntPtr hInst, string lpszName, uint uType, int cxDesired, int cyDesired, uint fuLoad);
+
+    [DllImport("user32.dll")]
+    static extern bool DestroyIcon(IntPtr hIcon);
 }
