@@ -108,8 +108,8 @@ public sealed partial class MainWindow : Window
     {
         if (_tray != null) return;
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Tray.ico");
-        _tray = new TrayIcon(hwnd, iconPath, "WuFallback",
+        var iconTrayPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Tray.ico");
+        _tray = new TrayIcon(hwnd, iconTrayPath, "WuFallback",
             onOpen: () => _dispatcher.TryEnqueue(ShowFromTray),
             onExit: () => _dispatcher.TryEnqueue(ExitApp));
     }
