@@ -15,7 +15,7 @@
         <!-- Custom TitleBar (Drag-Region für SetTitleBar) -->
         <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="16,0,140,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-                <Image Source="Assets/WuFallback.ico" Width="16" Height="16" />
+                <Image Source="Assets/WuFallback.TitleBar.ico" Width="16" Height="16" />
                 <TextBlock Text="WuFallback" VerticalAlignment="Center"
                            Style="{StaticResource CaptionTextBlockStyle}" />
             </StackPanel>
