@@ -29,7 +29,11 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1800, 1100));
 
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
+        ExtendsContentIntoTitleBar = true;
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard; // Standard oder Tall
+        SetTitleBar(AppTitleBar); 
+
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Tray.ico");
         if (File.Exists(iconPath))
         {
             AppWindow.SetIcon(iconPath);
@@ -103,7 +107,7 @@ public sealed partial class MainWindow : Window
     {
         if (_tray != null) return;
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.Tray.ico");
         _tray = new TrayIcon(hwnd, iconPath, "WuFallback",
             onOpen: () => _dispatcher.TryEnqueue(ShowFromTray),
             onExit: () => _dispatcher.TryEnqueue(ExitApp));
