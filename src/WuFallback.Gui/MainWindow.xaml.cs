@@ -35,14 +35,15 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1800, 1100));
 
         ExtendsContentIntoTitleBar = true;
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // Standard oder Tall
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         SetTitleBar(AppTitleBar);
 
-        var titleIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.TitleBar.ico");
-        if (File.Exists(titleIconPath))
+        // Taskleiste & Alt-Tab wie die EXE (WuFallback.ico); Titelleiste nutzt im XAML WuFallback.TitleBar.ico
+        var appIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
+        if (File.Exists(appIconPath))
         {
-            AppWindow.SetIcon(titleIconPath);
-            ApplyWin32Icon(titleIconPath);
+            AppWindow.SetIcon(appIconPath);
+            ApplyWin32Icon(appIconPath, setSmall: false, setBig: true);
         }
 
         UpdateList.ItemsSource = _rows;
@@ -78,10 +79,9 @@ public sealed partial class MainWindow : Window
 
     // ───────────────────────── Start, Tray, Beenden ─────────────────────────
 
-    /// <summary>Zeigt das Fenster – oder lässt es bei „--minimized“ im Tray bzw. in der Taskleiste.</summary>
     public void ShowInitially(bool startMinimized)
     {
-        if (startMinimized && _tray != null) return; // nur Tray-Symbol, Fenster bleibt unsichtbar
+        if (startMinimized && _tray != null) return;
 
         Activate();
         if (startMinimized && AppWindow.Presenter is OverlappedPresenter presenter)
@@ -90,7 +90,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Von einer zweiten Programminstanz angefordert: Fenster nach vorn holen.</summary>
     public void RequestShow() => _dispatcher.TryEnqueue(ShowFromTray);
 
     void ShowFromTray()
@@ -125,7 +124,7 @@ public sealed partial class MainWindow : Window
     {
         if (_reallyExit || !_settings.MinimizeToTray) return;
         args.Cancel = true;
-        sender.Hide(); // läuft weiter im Infobereich
+        sender.Hide();
     }
 
     void RevertSwitch(ToggleSwitch toggle)
@@ -357,26 +356,32 @@ public sealed partial class MainWindow : Window
     const uint IMAGE_ICON = 1;
     const uint LR_LOADFROMFILE = 0x0010;
 
-    void ApplyWin32Icon(string icoPath)
+    void ApplyWin32Icon(string icoPath, bool setSmall = true, bool setBig = true)
     {
         if (!File.Exists(icoPath)) return;
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var hSmall = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
-        var hBig = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
 
-        if (hSmall != IntPtr.Zero)
+        if (setSmall)
         {
-            SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_SMALL, hSmall);
-            if (_hIconSmall != IntPtr.Zero) DestroyIcon(_hIconSmall);
-            _hIconSmall = hSmall;
+            var hSmall = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
+            if (hSmall != IntPtr.Zero)
+            {
+                SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_SMALL, hSmall);
+                if (_hIconSmall != IntPtr.Zero) DestroyIcon(_hIconSmall);
+                _hIconSmall = hSmall;
+            }
         }
 
-        if (hBig != IntPtr.Zero)
+        if (setBig)
         {
-            SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_BIG, hBig);
-            if (_hIconBig != IntPtr.Zero) DestroyIcon(_hIconBig);
-            _hIconBig = hBig;
+            var hBig = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
+            if (hBig != IntPtr.Zero)
+            {
+                SendMessage(hwnd, WM_SETICON, (IntPtr)ICON_BIG, hBig);
+                if (_hIconBig != IntPtr.Zero) DestroyIcon(_hIconBig);
+                _hIconBig = hBig;
+            }
         }
     }
 
