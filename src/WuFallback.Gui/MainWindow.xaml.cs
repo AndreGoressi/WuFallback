@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
 
         Title = "WuFallback";
         SystemBackdrop = new MicaBackdrop();
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1900, 1300));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1800, 1100));
 
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "WuFallback.ico");
         if (File.Exists(iconPath))
